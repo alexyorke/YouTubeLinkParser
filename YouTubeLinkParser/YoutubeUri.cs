@@ -336,13 +336,13 @@ namespace YouTubeLinkParser
 
             var queryString = HttpUtility.ParseQueryString(parsedYouTubeLink.Query);
 
-            var channelId = Parsers.GetChannelId(pathComponents, queryString,
-                isShortUrl, parsedYouTubeLink.Fragment);
-            var userId = Parsers.GetUserId(pathComponents, queryString, parsedYouTubeLink.Fragment);
-            var videoId = Parsers.GetVideoId(pathComponents, queryString,
-                isShortUrl, parsedYouTubeLink.Fragment);
-            var playlistId = Parsers.GetPlaylistId(queryString, parsedYouTubeLink.Fragment);
-            var searchResults = Parsers.GetSearchResults(queryString, parsedYouTubeLink.Fragment);
+            var fragment = parsedYouTubeLink.Fragment;
+            var route = UrlRoutes.Match(pathComponents);
+            var channelId = Parsers.GetChannelId(route, pathComponents, queryString, isShortUrl, fragment);
+            var userId = Parsers.GetUserId(route, pathComponents, queryString, fragment);
+            var videoId = Parsers.GetVideoId(route, pathComponents, queryString, isShortUrl, fragment);
+            var playlistId = Parsers.GetPlaylistId(queryString, fragment);
+            var searchResults = Parsers.GetSearchResults(queryString, fragment);
 
             if (!string.IsNullOrWhiteSpace(channelId) || !string.IsNullOrWhiteSpace(videoId) ||
                 !string.IsNullOrWhiteSpace(userId) || !string.IsNullOrWhiteSpace(playlistId) ||

@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -9,78 +8,33 @@ namespace YouTubeLinkParser
 {
     internal class Parsers
     {
-        internal static string? GetChannelId(IReadOnlyList<string> pathComponents, NameValueCollection queryString,
-            bool isShortUrl, string fragment)
+        internal static string? GetChannelId(UrlRoute route, IReadOnlyList<string> pathComponents,
+            NameValueCollection queryString, bool isShortUrl, string fragment)
         {
             string? channelId = null;
-            switch (pathComponents.FirstOrDefault())
+            switch (route)
             {
-                case "c":
-                case "channel":
-                case "feed":
+                case UrlRoute.Channel:
                 {
                     if (pathComponents.Count >= 2) channelId = pathComponents[1];
                     break;
                 }
 
-                case "comment":
-                case "get_video":
-                case "get_video_info":
-                case "live_chat":
-                case "login":
-                case "results":
-                case "signup":
-                case "t":
-                case "e":
-                case "timedtext_video":
-                case "verify_age":
-                case "watch_ajax":
-                case "watch_fragments_ajax":
-                case "watch_popup":
-                case "watch_queue_ajax":
-                case "ads":
-                case "sitemaps":
-                case "kids":
-                case "trends":
-                case "about":
-                case "jobs":
-                case "creators":
-                case "creators-for-change":
-                case "csai-match":
-                case "creatorresearch":
-                case "originals":
-                case "nextup":
-                case "goldenpass":
-                case "giftcards":
-                case "space":
-                case "measurementprogram":
-                case "yt":
-                case "howyoutubeworks":
-                case "profile":
-                case "user":
-                case "watch":
-                case "embed":
-                case "subscription_center":
-                case "v":
-                case "vi":
-                case "my_account":
-                case "playlist":
-                case "ytscreeningroom":
-                case "intl":
+                case UrlRoute.Attribution:
                 {
-                    break;
-                }
-                case "attribution_link":
-                {
-                    if (!string.IsNullOrWhiteSpace(queryString.Get("u")))
+                    var target = queryString.Get("u");
+                    if (!string.IsNullOrWhiteSpace(target))
                     {
-                        channelId = queryString.Get("u").Split("/channel/").LastOrDefault() ?? string.Empty;
+                        channelId = target.Split("/channel/").LastOrDefault() ?? string.Empty;
                         if (channelId.StartsWith("/watch?v=") || channelId.StartsWith("/v/")) channelId = string.Empty;
                     }
 
                     break;
                 }
-                default:
+
+                case UrlRoute.Root:
+                case UrlRoute.Other:
+                case UrlRoute.UserAlias:
                 {
                     if (!isShortUrl && pathComponents.Count >= 1 && !string.IsNullOrWhiteSpace(pathComponents[0]))
                         channelId = pathComponents[0];
@@ -93,6 +47,9 @@ namespace YouTubeLinkParser
 
                     break;
                 }
+
+                default:
+                    return null;
             }
 
             channelId = HttpUtility.UrlDecode(channelId ?? string.Empty);
@@ -106,33 +63,31 @@ namespace YouTubeLinkParser
                 : null;
         }
 
-        internal static string? GetUserId(IReadOnlyList<string> pathComponents, NameValueCollection queryString,
-            string fragment)
+        internal static string? GetUserId(UrlRoute route, IReadOnlyList<string> pathComponents,
+            NameValueCollection queryString, string fragment)
         {
-            string username = string.Empty;
-            switch (pathComponents.FirstOrDefault())
+            string? username = string.Empty;
+            switch (route)
             {
-                case "u":
-                case "user":
-                case "addme":
+                case UrlRoute.User:
+                case UrlRoute.UserAlias:
                 {
                     if (pathComponents.Count >= 2) username = HttpUtility.UrlDecode(pathComponents[1]);
 
                     break;
                 }
 
-                case "profile":
+                case UrlRoute.Profile:
                 {
-                    if (pathComponents.Count >= 1)
-                        if (pathComponents[0] == "profile" && !string.IsNullOrWhiteSpace(queryString.Get("user")))
-                            username = queryString.Get("user");
+                    var user = queryString.Get("user");
+                    if (!string.IsNullOrWhiteSpace(user)) username = user;
 
                     break;
                 }
 
-                case "subscription_center":
+                case UrlRoute.Subscription:
                 {
-                    if (pathComponents.Count >= 1) username = queryString.Get("add_user");
+                    username = queryString.Get("add_user");
                     break;
                 }
 
@@ -197,15 +152,13 @@ namespace YouTubeLinkParser
             return null;
         }
 
-        internal static string? GetVideoId(IReadOnlyList<string> pathComponents, NameValueCollection queryString,
-            bool isShortUrl, string fragment)
+        internal static string? GetVideoId(UrlRoute route, IReadOnlyList<string> pathComponents,
+            NameValueCollection queryString, bool isShortUrl, string fragment)
         {
             string? videoId = null;
-            switch (pathComponents.FirstOrDefault())
+            switch (route)
             {
-                case "watch":
-                case "watch_popup":
-                case "ytscreeningroom":
+                case UrlRoute.Watch:
                 {
                     if (!string.IsNullOrWhiteSpace(queryString.Get("v")))
                         videoId = queryString.Get("v");
@@ -220,9 +173,7 @@ namespace YouTubeLinkParser
 
                     break;
                 }
-                case "v":
-                case "vi":
-                case "e":
+                case UrlRoute.Video:
                 {
                     if (pathComponents.Count >= 2 && !string.IsNullOrWhiteSpace(pathComponents[1]))
                         videoId = pathComponents[1].Split("&").FirstOrDefault() ?? string.Empty;
@@ -230,7 +181,7 @@ namespace YouTubeLinkParser
                     break;
                 }
 
-                case "embed":
+                case UrlRoute.Embed:
                 {
                     if (pathComponents.Count >= 2 && !string.IsNullOrWhiteSpace(pathComponents[1]))
                     {
@@ -249,13 +200,12 @@ namespace YouTubeLinkParser
                     break;
                 }
 
-                case "attribution_link":
+                case UrlRoute.Attribution:
                 {
-                    if (!string.IsNullOrWhiteSpace(queryString.Get("u")))
+                    var target = queryString.Get("u");
+                    if (!string.IsNullOrWhiteSpace(target))
                     {
-                        var user = queryString.Get("u");
-
-                        videoId = HttpUtility.ParseQueryString(user.Split("?").LastOrDefault() ?? string.Empty).Get("v");
+                        videoId = HttpUtility.ParseQueryString(target.Split("?").LastOrDefault() ?? string.Empty).Get("v");
                     }
                     else if (Regex.IsMatch(queryString.ToString() ?? string.Empty, @"\/watch\?v=[a-zA-Z0-9_-]{8,14}$"))
                     {
@@ -265,7 +215,7 @@ namespace YouTubeLinkParser
                     break;
                 }
 
-                case null:
+                case UrlRoute.Root:
                 {
                     if (!string.IsNullOrWhiteSpace(queryString.Get("v")))
                     {
