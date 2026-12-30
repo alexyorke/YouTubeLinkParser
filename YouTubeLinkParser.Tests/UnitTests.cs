@@ -354,6 +354,14 @@ namespace YouTubeLinkParser.Tests
             "PLB66D7ED343F8246F")]
         [InlineData("https://youtu.be/NXnHB5DMiBs,https://www.facebook.com/abcdefgh", "", "", "NXnHB5DMiBs",
             "")]
+        [InlineData("https://youtube.com/user/Example", "", "Example", "", "")]
+        [InlineData("https://youtube.com/u/Example", "u", "Example", "", "")]
+        [InlineData("https://youtube.com/addme/Example", "addme", "Example", "", "")]
+        [InlineData("https://youtube.com/Watch/abcdEF_0123", "Watch", "", "", "")]
+        [InlineData("https://youtube.com/watch/abcdEF_0123", "", "", "abcdEF_0123", "")]
+        [InlineData("https://youtube.com/watch_popup?vi=abcdEF_0123&list=PL123", "", "", "abcdEF_0123", "PL123")]
+        [InlineData("https://youtube.com/creators-for-change?list=PL123", "", "", "", "PL123")]
+        [InlineData("https://youtube.com/?vi=abcdEF_0123", "", "", "abcdEF_0123", "")]
         public void TryParseValidUri(string url, string channelId, string userId, string videoId, string playlistId)
         {
             YoutubeUri.TryCreate(url, out var actual);
